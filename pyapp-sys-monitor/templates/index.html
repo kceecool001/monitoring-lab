@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Homelab Monitor</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <!-- Correct Chart.js + Streaming Plugin for v4 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-streaming@3.0.0"></script>
+
+    <style>
+        body {
+            display: flex;
+            margin: 0;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 240px;
+            background: #111317;
+            height: 100vh;
+            padding: 25px 20px;
+            color: #e5e7eb;
+            position: fixed;
+            left: 0;
+            top: 0;
+            border-right: 1px solid #1f2329;
+        }
+
+        .sidebar h2 {
+            font-size: 22px;
+            margin-bottom: 30px;
+            color: #4f8cff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar nav a {
+            display: block;
+            padding: 12px 10px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            color: #cbd5e1;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .sidebar nav a:hover {
+            background: #1f2329;
+            color: #fff;
+        }
+
+        /* Main content */
+        .main {
+            margin-left: 260px;
+            padding: 30px;
+            width: calc(100% - 260px);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        canvas {
+            height: 220px !important;
+            background: #1a1d23;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+        }
+
+        table {
+            width: 100%;
+            margin-top: 20px;
+            background: #1a1d23;
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        table th, table td {
+            padding: 10px;
+            text-align: left;
+            color: #e5e7eb;
+        }
+
+        table tr:nth-child(even) {
+            background: #22262e;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <h2><i class="fa-solid fa-server"></i> Homelab</h2>
+
+        <nav>
+            <a href="#"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+            <a href="#"><i class="fa-solid fa-microchip"></i> CPU</a>
+            <a href="#"><i class="fa-solid fa-memory"></i> RAM</a>
+            <a href="#"><i class="fa-solid fa-hard-drive"></i> Disk</a>
+            <a href="#"><i class="fa-solid fa-network-wired"></i> Network</a>
+            <a href="#"><i class="fa-solid fa-table-list"></i> Processes</a>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main">
+
+        <div class="grid">
+
+            <div class="card cpu">
+                <div class="card-title"><i class="fa-solid fa-microchip"></i> CPU Usage</div>
+                <div class="card-value" id="cpu">Loading...</div>
+                <div class="card-sub" id="cpu-sub"></div>
+            </div>
+
+            <div class="card ram">
+                <div class="card-title"><i class="fa-solid fa-memory"></i> RAM Usage</div>
+                <div class="card-value" id="ram">Loading...</div>
+                <div class="card-sub" id="ram-sub"></div>
+            </div>
+
+            <div class="card disk">
+                <div class="card-title"><i class="fa-solid fa-hard-drive"></i> Disk Usage</div>
+                <div class="card-value" id="disk">Loading...</div>
+                <div class="card-sub" id="disk-sub"></div>
+            </div>
+
+            <div class="card net">
+                <div class="card-title"><i class="fa-solid fa-network-wired"></i> Network</div>
+                <div class="card-value" id="net">Loading...</div>
+                <div class="card-sub" id="net-sub"></div>
+            </div>
+
+        </div>
+
+        <canvas id="cpuChart"></canvas>
+        <canvas id="ramChart"></canvas>
+
+        <h2>Top Processes</h2>
+        <table id="proc-table">
+            <thead>
+                <tr><th>PID</th><th>Name</th><th>CPU %</th><th>RAM %</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+
+    </div>
+
+<script>
+async function loadStats() {
+    const res = await fetch("/stats");
+    const data = await res.json();
+
+    document.getElementById("cpu").textContent = `${data.cpu}%`;
+    document.getElementById("cpu-sub").textContent = "Current CPU utilization";
+
+    document.getElementById("ram").textContent = `${data.ram_percent}%`;
+    document.getElementById("ram-sub").textContent =
+        `${data.ram_used} MB / ${data.ram_total} MB`;
+
+    document.getElementById("disk").textContent = `${data.disk_percent}%`;
+    document.getElementById("disk-sub").textContent =
+        `${data.disk_used} GB / ${data.disk_total} GB`;
+
+    document.getElementById("net").textContent =
+        `↑ ${data.net_sent} KB   ↓ ${data.net_recv} KB`;
+    document.getElementById("net-sub").textContent =
+        "Total bytes sent / received";
+
+    pushChartData(data);
+}
+
+async function loadProcesses() {
+    const res = await fetch("/processes");
+    const procs = await res.json();
+    const tbody = document.querySelector("#proc-table tbody");
+    tbody.innerHTML = "";
+    procs.forEach(p => {
+        tbody.innerHTML += `<tr>
+            <td>${p.pid}</td>
+            <td>${p.name}</td>
+            <td>${p.cpu_percent}</td>
+            <td>${p.memory_percent.toFixed(1)}</td>
+        </tr>`;
+    });
+}
+
+setInterval(loadStats, 1000);
+setInterval(loadProcesses, 5000);
+loadStats();
+loadProcesses();
+
+window.addEventListener("load", () => {
+    Chart.register(ChartStreaming);
+    Chart.register(ChartStreaming.RealtimeScale);
+
+    const cpuCtx = document.getElementById("cpuChart").getContext("2d");
+    const ramCtx = document.getElementById("ramChart").getContext("2d");
+
+    window.cpuChart = new Chart(cpuCtx, {
+        type: "line",
+        data: {
+            datasets: [{
+                label: "CPU %",
+                borderColor: "#4f8cff",
+                backgroundColor: "rgba(79,140,255,0.1)",
+                data: []
+            }]
+        },
+        options: {
+            scales: {
+                x: {
+                    type: "realtime",
+                    realtime: {
+                        duration: 20000,
+                        delay: 2000,
+                        refresh: 1000
+                    }
+                },
+                y: { min: 0, max: 100 }
+            }
+        }
+    });
+
+    window.ramChart = new Chart(ramCtx, {
+        type: "line",
+        data: {
+            datasets: [{
+                label: "RAM %",
+                borderColor: "#10b981",
+                backgroundColor: "rgba(16,185,129,0.1)",
+                data: []
+            }]
+        },
+        options: {
+            scales: {
+                x: {
+                    type: "realtime",
+                    realtime: {
+                        duration: 20000,
+                        delay: 2000,
+                        refresh: 1000
+                    }
+                },
+                y: { min: 0, max: 100 }
+            }
+        }
+    });
+});
+
+function pushChartData(data) {
+    cpuChart.data.datasets[0].data.push({ x: Date.now(), y: data.cpu });
+    ramChart.data.datasets[0].data.push({ x: Date.now(), y: data.ram_percent });
+}
+</script>
+
+</body>
+</html>

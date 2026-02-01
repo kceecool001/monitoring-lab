@@ -1,0 +1,174 @@
+/* ------------------------------
+   SaaS Dashboard Theme
+   Clean, modern, dark UI
+--------------------------------*/
+:root {
+    --bg: #0f1115;
+    --bg-card: #1a1d23;
+    --bg-hover: #22262e;
+    --text: #e5e7eb;
+    --text-muted: #9ca3af;
+    --accent: #4f8cff;
+    --accent-soft: rgba(79, 140, 255, 0.15);
+    --radius: 10px;
+    --shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    --font: "Inter", "Segoe UI", Arial, sans-serif;
+}
+/* Light theme override */
+body.light {
+    --bg: #f5f6f8;
+    --bg-card: #ffffff;
+    --bg-hover: #f0f0f0;
+    --text: #1f1f1f;
+    --text-muted: #555;
+    --shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+/* Global Reset */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    line-height: 1.6;
+}
+/* Sidebar */
+.sidebar {
+    width: 240px;
+    background: #111317;
+    height: 100vh;
+    padding: 25px 20px;
+    color: var(--text);
+    position: fixed;
+    left: 0;
+    top: 0;
+    border-right: 1px solid #1f2329;
+}
+.sidebar h2 {
+    font-size: 22px;
+    margin-bottom: 30px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.sidebar nav a {
+    display: block;
+    padding: 12px 10px;
+    margin-bottom: 10px;
+    border-radius: 6px;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: 0.2s;
+}
+.sidebar nav a:hover {
+    background: #1f2329;
+    color: var(--text);
+}
+/* Main content */
+.main {
+    margin-left: 260px;
+    padding: 30px;
+    width: calc(100% - 260px);
+}
+/* Grid layout */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+}
+/* Cards */
+.card {
+    background: var(--bg-card);
+    padding: 20px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    transition: 0.25s ease;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+.card:hover {
+    background: var(--bg-hover);
+    transform: translateY(-2px);
+}
+.card-title {
+    font-size: 18px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.card-value {
+    font-size: 32px;
+    font-weight: 600;
+    color: var(--text);
+}
+.card-sub {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-top: 6px;
+}
+/* Accent borders */
+.card.cpu { border-left: 4px solid #4f8cff; }
+.card.ram { border-left: 4px solid #10b981; }
+.card.disk { border-left: 4px solid #f59e0b; }
+.card.net { border-left: 4px solid #ef4444; }
+/* Charts */
+canvas {
+    width: 100%;
+    height: 220px !important;
+    margin: 20px 0;
+    background: var(--bg-card);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+}
+/* Table */
+table {
+    width: 100%;
+    margin-top: 20px;
+    background: var(--bg-card);
+    border-radius: 10px;
+    padding: 10px;
+    border-collapse: collapse;
+}
+table th, table td {
+    padding: 12px;
+    text-align: left;
+    color: var(--text);
+}
+table tr:nth-child(even) {
+    background: var(--bg-hover);
+}
+/* Navbar (top actions inside sidebar layout) */
+.nav-actions {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+.refresh-btn, .theme-btn {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+.refresh-btn:hover, .theme-btn:hover {
+    background: var(--accent);
+    color: #fff;
+}
+/* Responsive */
+@media (max-width: 900px) {
+    .sidebar {
+        display: none;
+    }
+    .main {
+        margin-left: 0;
+        width: 100%;
+    }
+}
